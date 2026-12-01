@@ -8,7 +8,7 @@ package p8;
  *
  * @author ANTONIO
  */
-public class P8 {
+public class Generador {
 
     /**
      * @param args the command line arguments
