@@ -52,6 +52,10 @@ public class Equipamiento {
             while (libreBotas == 0 || esperaEsquis < esperaTablas) {
                 colaBotasEsqui.await();
             }
+            
+            System.out.println("Entra ESQUI | Esperando esquis: "
+            + esperaEsquis + " | Esperando tablas: "
+            + esperaTablas);
 
             libreBotas--;
 
@@ -74,7 +78,9 @@ public class Equipamiento {
             while (libreBotas == 0 || esperaTablas <= esperaEsquis) {
                 colaBotasTabla.await();
             }
-
+            System.out.println("Entra TABLA | Esperando esquis: "
+            + esperaEsquis + " | Esperando tablas: "
+            + esperaTablas);
             libreBotas--;
 
         } finally {
@@ -101,6 +107,10 @@ public class Equipamiento {
 
             libreTraje--;
             libreBotas++;
+            
+            System.out.println("Plazas libres en BOTAS: " + libreBotas);
+            System.out.println("Plazas libres en TRAJE: " + libreTraje);
+            
             avisarBotas();
 
         } finally {
@@ -121,6 +131,8 @@ public class Equipamiento {
 
             libreEsquis--;
             libreTraje++;
+            System.out.println("Plazas libres en ESQUIS: " + libreEsquis);
+            System.out.println("Plazas libres en TRAJE: " + libreTraje);
             colaTraje.signal();
 
         } finally {
@@ -140,6 +152,8 @@ public class Equipamiento {
 
             libreTablas--;
             libreTraje++;
+            System.out.println("Plazas libres en TABLAS: " + libreTablas);
+            System.out.println("Plazas libres en TRAJE: " + libreTraje);
             colaTraje.signal();
 
         } finally {
