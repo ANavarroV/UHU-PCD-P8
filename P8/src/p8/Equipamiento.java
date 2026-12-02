@@ -2,185 +2,132 @@ package p8;
 
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
+import static p8.CanvasEquipamiento.Lugar.*;
 
-/**
- *
- * @author ANTONIO
- */
 public class Equipamiento {
 
-    private int libreBotas;
-    private int libreTraje;
-    private int libreEsquis;
-    private int libreTablas;
+    private int libreBotas, libreTraje, libreEsquis, libreTablas;
+    private int esperaEsquis, esperaTablas;
+    private final ReentrantLock mutex;
+    private final Condition colaBotasEsqui, colaBotasTabla;
+    private final Condition colaTraje, colaEsquis, colaTablas;
+    private final CanvasEquipamiento canvas;
 
-    private int esperaEsquis;
-    private int esperaTablas;
-
-    private ReentrantLock mutex;
-
-    private Condition colaBotasEsqui;
-    private Condition colaBotasTabla;
-    private Condition colaTraje;
-    private Condition colaEsquis;
-    private Condition colaTablas;
-
-    public Equipamiento() {
-
-        this.libreBotas = 2;
-        this.libreTraje = 2;
-        this.libreEsquis = 2;
-        this.libreTablas = 2;
-
-        this.esperaEsquis = 0;
-        this.esperaTablas = 0;
-
-        this.mutex = new ReentrantLock();
-        this.colaBotasEsqui = mutex.newCondition();
-        this.colaBotasTabla = mutex.newCondition();
-        this.colaTraje = mutex.newCondition();
-        this.colaEsquis = mutex.newCondition();
-        this.colaTablas = mutex.newCondition();
+    public Equipamiento(CanvasEquipamiento canvas) {
+        this.canvas = canvas;
+        libreBotas = libreTraje = libreEsquis = libreTablas = 2;
+        esperaEsquis = esperaTablas = 0;
+        mutex = new ReentrantLock();
+        colaBotasEsqui = mutex.newCondition();
+        colaBotasTabla = mutex.newCondition();
+        colaTraje = mutex.newCondition();
+        colaEsquis = mutex.newCondition();
+        colaTablas = mutex.newCondition();
     }
 
     public void entrarBotasEsqui() throws InterruptedException {
-
         mutex.lock();
-
         try {
             esperaEsquis++;
             while (libreBotas == 0 || esperaEsquis < esperaTablas) {
+                canvas.esperar(COLA_BOTAS_ESQUI);
                 colaBotasEsqui.await();
             }
-            
-            System.out.println("Entra ESQUI | Esperando esquis: "
-            + esperaEsquis + " | Esperando tablas: "
-            + esperaTablas);
-
             libreBotas--;
-
+            canvas.mover(null, COLA_BOTAS_ESQUI, BOTAS);
         } finally {
             esperaEsquis--;
-
+            canvas.quitarEspera(COLA_BOTAS_ESQUI);
             avisarBotas();
-
             mutex.unlock();
         }
-
     }
 
     public void entrarBotasTabla() throws InterruptedException {
-
         mutex.lock();
-
         try {
             esperaTablas++;
             while (libreBotas == 0 || esperaTablas <= esperaEsquis) {
+                canvas.esperar(COLA_BOTAS_TABLA);
                 colaBotasTabla.await();
             }
-            System.out.println("Entra TABLA | Esperando esquis: "
-            + esperaEsquis + " | Esperando tablas: "
-            + esperaTablas);
             libreBotas--;
-
+            canvas.mover(null, COLA_BOTAS_TABLA, BOTAS);
         } finally {
-
             esperaTablas--;
-
+            canvas.quitarEspera(COLA_BOTAS_TABLA);
             avisarBotas();
-
             mutex.unlock();
-
         }
-
     }
 
     public void pasarTraje() throws InterruptedException {
-
         mutex.lock();
-
         try {
-
             while (libreTraje == 0) {
+                canvas.esperar(COLA_TRAJE);
                 colaTraje.await();
             }
-
             libreTraje--;
             libreBotas++;
-            
-            System.out.println("Plazas libres en BOTAS: " + libreBotas);
-            System.out.println("Plazas libres en TRAJE: " + libreTraje);
-            
+            canvas.mover(BOTAS, COLA_TRAJE, TRAJE);
             avisarBotas();
-
         } finally {
-
+            canvas.quitarEspera(COLA_TRAJE);
             mutex.unlock();
         }
     }
 
     public void pasarEsquis() throws InterruptedException {
-
         mutex.lock();
-
         try {
-
             while (libreEsquis == 0) {
+                canvas.esperar(COLA_ESQUIS);
                 colaEsquis.await();
             }
-
             libreEsquis--;
             libreTraje++;
-            System.out.println("Plazas libres en ESQUIS: " + libreEsquis);
-            System.out.println("Plazas libres en TRAJE: " + libreTraje);
+            canvas.mover(TRAJE, COLA_ESQUIS, ESQUIS);
             colaTraje.signal();
-
         } finally {
+            canvas.quitarEspera(COLA_ESQUIS);
             mutex.unlock();
         }
     }
 
     public void pasarTablas() throws InterruptedException {
-
         mutex.lock();
-
         try {
-
             while (libreTablas == 0) {
+                canvas.esperar(COLA_TABLAS);
                 colaTablas.await();
             }
-
             libreTablas--;
             libreTraje++;
-            System.out.println("Plazas libres en TABLAS: " + libreTablas);
-            System.out.println("Plazas libres en TRAJE: " + libreTraje);
+            canvas.mover(TRAJE, COLA_TABLAS, TABLAS);
             colaTraje.signal();
-
         } finally {
+            canvas.quitarEspera(COLA_TABLAS);
             mutex.unlock();
         }
     }
 
     public void salirEsquis() {
-
         mutex.lock();
-
         try {
-
             libreEsquis++;
+            canvas.mover(ESQUIS, null, null);
             colaEsquis.signal();
-
         } finally {
             mutex.unlock();
         }
-
     }
 
     public void salirTablas() {
         mutex.lock();
-
         try {
             libreTablas++;
+            canvas.mover(TABLAS, null, null);
             colaTablas.signal();
         } finally {
             mutex.unlock();
